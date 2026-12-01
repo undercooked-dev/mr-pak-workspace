@@ -18,7 +18,9 @@ export interface ContextUsage {
   usedTokens: number | null; limitTokens: number | null; source: AgentId
   updatedAt: string | null; reason: 'waiting' | 'compacted' | 'unavailable'
 }
-export interface RecentProject { path: string; name: string; sources: ('workspace' | 'mrmak' | 'claude' | 'codex')[]; pinned: boolean; lastUsedAt: string | null }
+export interface RecentProject { path: string; name: string; sources: ('workspace' | 'mrmak' | 'claude' | 'codex')[]; pinned: boolean; current?: boolean; lastUsedAt: string | null }
+/** The project open in the Workspace window, as the service derives it: the open card's, else the filtered list's. */
+export interface CurrentProject { id: string; name: string; path: string; source: 'card' | 'filter'; card?: { id: string; title: string } }
 export interface Handoff { status: 'summarizing' | 'opening' | 'done' | 'failed'; error?: string | null; sessionId?: string | null; file?: string | null; at: string }
 export interface Notice { id: string; sessionId: string; name: string; kind: string; text: string; at: string }
 export interface Operation { id: string; text: string; status: string; result?: string; at: string; images?: string[] }
@@ -30,6 +32,7 @@ export interface Folder { path: string; parent: string; entries: FileEntry[]; tr
 export interface Preview { path: string; name: string; size: number; kind: 'document' | 'image' | 'video' | 'audio' | 'text' | 'unsupported'; url?: string; text?: string; revision?: string; reason?: string }
 export interface DesktopState {
   ready: boolean; connected: boolean; error: string | null; repo: string; contentBase: string
+  currentProject: CurrentProject | null
   agents: AgentInfo[]; sessions: ChatSession[]; selectedId: string | null; notices: Notice[]
   settings: Settings; coordinator: string; voice: { configured: boolean; owner: VoiceOwner | null }
   operations: Operation[]; preview: Preview | null
@@ -39,4 +42,5 @@ export interface ServiceEvent {
   type: string; id?: string; data?: string; sequence?: number; session?: ChatSession; sessions?: ChatSession[]
   selectedId?: string; sessionId?: string; state?: string; error?: string; notice?: Notice
   operation?: Operation; settings?: Settings; owner?: VoiceOwner | null; window?: string; route?: string; preview?: Preview; handoff?: Handoff
+  project?: CurrentProject | null
 }

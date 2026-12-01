@@ -5,22 +5,15 @@ description: Route the execution of an agreed plan to Claude Opus 5.5 - xhigh ef
 
 # Execute handoff
 
-Plans are executed by Claude Opus 5.5. The plan's tier for each stage picks the effort.
+Plans are executed by the `executor` agent: Claude Opus 5.5 at medium effort, for every stage. The plan carries the decisions and the result is checked afterwards, so the executor follows the stage and runs its acceptance check once. Do not override the agent's effort per call.
 
-| Stage tier | Agent | Model and effort |
-| --- | --- | --- |
-| `xhigh` | `executor` | Opus 5.5, xhigh |
-| `max` | `executor-max` | Opus 5.5, max |
-
-A stage is `max` when it changes persistence or a schema, changes networking, concurrency, timing or determinism, crosses three or more subsystems or a relied-on contract, includes a hard-to-reverse operation, leaves design judgment open, or is a retry after a failed attempt. If the plan has no tier for a stage, apply that rule yourself and say which you chose. Pick the agent; do not override an agent's effort per call.
-
-From Codex or another CLI, run `claude -p --agent executor "<brief>"` (or `executor-max`) from the repository root.
+From Codex or another CLI, run `claude -p --agent executor "<brief>"` from the repository root.
 
 ## The brief
 
 One stage per handoff. The executor starts with nothing but the brief, so include:
 
-- the stage's output and its acceptance check, copied from the plan;
+- the stage's steps, its output and its acceptance check, copied from the plan;
 - the files to change, the files it must not touch, and who owns any shared file;
 - what is already implemented and what earlier stages changed;
 - the constraints that apply: accepted assets, budgets, tools the repository requires or forbids;
@@ -37,8 +30,8 @@ Run stages in the plan's order. Run two at once only when they change disjoint f
 
 Read the report against the acceptance check before moving on. "Not done" and failed checks are part of the result; carry them forward, do not smooth them over.
 
-- If the executor stopped and reported that the stage needs `max`, re-run it on `executor-max` with the executor's findings added to the brief.
-- For a `max` stage, or any stage that changed a contract other code relies on, have `reviewer` check the result before you report it. Give the reviewer the plan stage and the changed files, not your conclusion.
+- If the executor stopped because the plan left a decision open, settle it with the planner or the owner and hand the stage back with the answer added to the brief.
+- For a stage that changes persistence or save data, changes a contract other code relies on, crosses several subsystems or includes a hard-to-reverse step, have `reviewer` check the result before you report it. Give the reviewer the plan stage and the changed files, not your conclusion.
 - If a stage fails twice, stop executing and go back to `plan-handoff` with what was learned.
 
 When you report to the user, keep three things apart: what was implemented, what an agent verified, and what the owner still has to accept.

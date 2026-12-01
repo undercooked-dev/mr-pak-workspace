@@ -9,10 +9,11 @@ VFX, UI, animation integration, levels, audio and native visual review. Existing
 skills cover planning, handoffs, image/3D production, Blender animation, video
 inspection, Workspace reports and local dictation setup.
 
-Raster generation and editing default to built-in imagegen when the host provides
-it. Another image API requires an explicit user choice; missing tool access does
-not trigger an automatic paid fallback. AtlasCloud remains the supported route
-for video, audio and selected 3D capabilities, with opt-in image operations.
+Raster generation and editing depend on the agent: Codex uses its own built-in
+image generation, and AtlasCloud once Codex credits are exhausted; Claude Code
+and other agents use AtlasCloud directly. An explicit user choice of provider or
+model wins. AtlasCloud is also the supported route for video, audio and selected
+3D capabilities.
 
 ## Add selected skills to a project
 

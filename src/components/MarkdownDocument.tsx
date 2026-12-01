@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import Markdown from 'react-markdown'
+import { memo, useEffect, useMemo, useState } from 'react'
+import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api } from '../desktop/client'
 import type { Preview } from '../desktop/types'
@@ -12,14 +12,21 @@ function restoreDraft(key: string, fallback: string) {
   try { return sessionStorage.getItem(key) ?? fallback } catch { return fallback }
 }
 
-export function MarkdownView({ text, baseUrl }: { text: string; baseUrl?: string }) {
+const markdownPlugins = [remarkGfm]
+
+// The window re-renders on every service event (a chat producing output, a setting changing).
+// React treats a component function created during render as a new component type, so the link
+// and image renderers must keep their identity or every image is torn down and re-created each
+// time, which shows as flicker. memo also skips the Markdown parse when nothing changed.
+export const MarkdownView = memo(function MarkdownView({ text, baseUrl }: { text: string; baseUrl?: string }) {
   // Browser preview supplies /workspace/...; URL's base must be absolute.
   const base = baseUrl ? new URL(baseUrl, window.location.href).href : undefined
-  return <article className="mak-markdown"><Markdown remarkPlugins={[remarkGfm]} components={{
+  const components = useMemo<Components>(() => ({
     a: ({ href, children }) => <a href={href?.startsWith('#') ? href : href && base ? new URL(href, base).href : href} target={href?.startsWith('#') ? undefined : '_blank'} rel="noreferrer">{children}</a>,
     img: ({ src, alt }) => <ZoomImage src={typeof src === 'string' ? base ? new URL(src, base).href : src : undefined} alt={alt} />,
-  }}>{text}</Markdown></article>
-}
+  }), [base])
+  return <article className="mak-markdown"><Markdown remarkPlugins={markdownPlugins} components={components}>{text}</Markdown></article>
+})
 
 export default function MarkdownDocument({ file }: { file: Preview }) {
   const draftKey = `mrmak.md-draft.${file.path}`

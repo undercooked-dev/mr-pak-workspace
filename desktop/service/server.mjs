@@ -14,7 +14,7 @@ import { ContextLibrary } from './context.mjs';
 import { groupLabel, taskTitle } from './titles.mjs';
 import { defaultWorkerEffort, taskEffort, workerEfforts } from './effort.mjs';
 import { Workspace, localDay, metadataPatch } from './workspace.mjs';
-import { Mounts, mountRegistry } from './mounts.mjs';
+import { Mounts, mountRegistry, projectInView } from './mounts.mjs';
 import { CardDocuments } from './card-documents.mjs';
 import { PageData } from './page-data.mjs';
 import { Prelaunch } from './prelaunch.mjs';
@@ -78,9 +78,11 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
     mobile?.broadcast({ type: 'dictation', dictation: info });
     return info;
   };
-  const projectList = () => recentProjects({ repo, sessions: sessions.list(), pinned: settings.pinnedProjects || [] });
+  const projectList = () => recentProjects({ repo, sessions: sessions.list(), pinned: settings.pinnedProjects || [], current: currentProject?.path });
   let selectedId = sessions.active().some(item => item.id === settings.selectedId) ? settings.selectedId : sessions.active()[0]?.id || null;
   let workspaceRoute = settings.workspaceRoute || null;
+  // The project open in the Workspace window (see projectInView); a chat started without a folder starts in its repository.
+  let currentProject = null;
   let settingsTimer;
   let settingsSave = Promise.resolve();
   const saveSettings = () => { settingsSave = settingsSave.catch(() => {}).then(() => saveJson(settingsPath, settings)); return settingsSave; };
@@ -94,7 +96,18 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   let mobile;
   const notices = [];
   const send = (ws, type, value) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, ...value })); };
-  const broadcast = (type, value) => { for (const ws of clients) send(ws, type, value); };
+  // A card list refresh re-derives the project in view: its card may have moved, gone or appeared.
+  const broadcast = (type, value) => { for (const ws of clients) send(ws, type, value); if (type === 'workspace-changed') refreshProject(); };
+  // Derived from the route and project filter the Workspace window reports, one derivation at a time.
+  let projectChain = Promise.resolve(null);
+  const deriveProject = async () => {
+    try {
+      const value = mounts.enabled ? projectInView({ ...(await mounts.merge(await readJson(path.join(repo, 'workspace', 'workspace.json'), { entities: [] }))), route: workspaceRoute, filter: settings.workspaceProject }) : null;
+      if (JSON.stringify(value) !== JSON.stringify(currentProject)) { currentProject = value; broadcast('current-project', { project: value }); }
+    } catch { /* The last known project stays. */ }
+    return currentProject;
+  };
+  const refreshProject = () => (projectChain = projectChain.then(deriveProject));
   const nativeSettings = new NativeSettings(native, value => broadcast('native-settings', value));
   const show = (window, extra = {}) => { native({ type: 'window', action: 'show', window }); broadcast('navigate', { window, ...extra }); };
   const focus = id => { sessions.get(id); selectedId = id; settings.selectedId = id; scheduleSettings(); show('chats', { sessionId: id }); return { selectedId: id }; };
@@ -120,7 +133,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   };
   const coordinator = await new Coordinator({
     repo, stateDir, orientation: () => library.orientation(), settings: () => settings,
-    context: () => ({ repo, localDate: localDay(), selectedId, workspaceRoute, chats: sessions.active(), recentNotices: notices.slice(-5), recentRequests: [...coordinator.operations.values(), ...quick.operations.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-6).map(({ text, result, status }) => ({ text, result, status })) }),
+    context: () => ({ repo, localDate: localDay(), selectedId, workspaceRoute, workspaceProject: currentProject && { name: currentProject.name, path: currentProject.path }, chats: sessions.active(), recentNotices: notices.slice(-5), recentRequests: [...coordinator.operations.values(), ...quick.operations.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-6).map(({ text, result, status }) => ({ text, result, status })) }),
     execute: async (name, args, operationId, requestText) => {
       const latestRequest = requestText || coordinator.operations.get(operationId)?.text || '';
       if (['reopen_chat', 'send_to_chat', 'attach_files'].includes(name)) {
@@ -138,7 +151,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         case 'open_chat': {
           args = openChatArguments(args);
           if (args.bypass === true && settings.defaultBypass !== true) throw new Error('To enable bypass, choose it yourself in New chat or Settings. Mr. Mak cannot raise the selected permission level.');
-          const session = await sessions.create({ agent: args.agent, cwd: args.cwd, name: taskTitle(args.name), effort: taskEffort(latestRequest), bypass: args.bypass === false ? false : settings.defaultBypass === true });
+          const session = await sessions.create({ agent: args.agent, cwd: args.cwd || (await refreshProject())?.path, name: taskTitle(args.name), effort: taskEffort(latestRequest), bypass: args.bypass === false ? false : settings.defaultBypass === true });
           focus(session.id); return session;
         }
         case 'read_chat': return sessions.read(args.id);
@@ -154,7 +167,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         case 'show_workspace': {
           if (args.entityId && !(await registry()).entities.some(item => item.id === args.entityId)) throw new Error('Workspace report does not exist');
           workspaceRoute = args.entityId ? `#/${encodeURIComponent(args.entityId)}${Number.isInteger(args.step) ? '/' + args.step : ''}` : null;
-          settings.workspaceRoute = workspaceRoute; scheduleSettings();
+          settings.workspaceRoute = workspaceRoute; scheduleSettings(); refreshProject();
           show('workspace', { route: workspaceRoute }); return { shown: true, route: workspaceRoute };
         }
         case 'preview_file': { const preview = await files.preview(args.path); show('workspace', { preview }); return { shown: preview.path }; }
@@ -249,7 +262,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'POST' && url.pathname === '/api/mobile/revoke') return json(response, 200, await mobile.revoke(data.id));
         if (method === 'GET' && url.pathname === '/api/bootstrap') {
           const keys = parseEnv(await readFile(path.join(repo, '.env'), 'utf8').catch(() => ''));
-          return json(response, 200, { repo, contentBase: `${files.origin}/view/${files.repoGrant}`, agents: inventory(), sessions: sessions.list(), settings, selectedId, notices, coordinator: coordinator.state, voice: { configured: !!(keys.OPENAI_API_KEY || keys.OPENAI_KEY || process.env.OPENAI_API_KEY), owner: voiceOwner }, voiceHistory, operations: [...coordinator.operations.values(), ...quick.operations.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-30) });
+          return json(response, 200, { repo, currentProject, contentBase: `${files.origin}/view/${files.repoGrant}`, agents: inventory(), sessions: sessions.list(), settings, selectedId, notices, coordinator: coordinator.state, voice: { configured: !!(keys.OPENAI_API_KEY || keys.OPENAI_KEY || process.env.OPENAI_API_KEY), owner: voiceOwner }, voiceHistory, operations: [...coordinator.operations.values(), ...quick.operations.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-30) });
         }
         if (method === 'GET' && url.pathname === '/api/workspace') return json(response, 200, await registry());
         if (method === 'POST' && url.pathname === '/api/workspace/cards') return json(response, 201, await cards.create(data));
@@ -341,6 +354,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           // The project the Workspace card list is filtered to; an empty string clears it.
           if (typeof data.workspaceProject === 'string' && data.workspaceProject.length <= 200) {
             if (data.workspaceProject) settings.workspaceProject = data.workspaceProject; else delete settings.workspaceProject;
+            refreshProject();
           }
           if (['medium', 'high'].includes(data.coordinatorEffort)) settings.coordinatorEffort = data.coordinatorEffort;
           if (['cedar', 'marin'].includes(data.voiceName)) settings.voiceName = data.voiceName;
@@ -348,7 +362,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           if (Array.isArray(data.collapsedGroups)) settings.collapsedGroups = [...new Set(data.collapsedGroups.filter(item => typeof item === 'string' && item.length <= 60))].slice(0, 200);
           await saveSettings(); broadcast('settings', { settings }); return json(response, 200, settings);
         }
-        if (method === 'POST' && url.pathname === '/api/sessions') { const session = await sessions.create({ ...data, bypass: data.bypass ?? settings.defaultBypass, effort: data.effort ?? settings.defaultEffort }); await integrations.publish('session', { event: 'started', session }); focus(session.id); return json(response, 201, session); }
+        if (method === 'POST' && url.pathname === '/api/sessions') { const session = await sessions.create({ ...data, cwd: data.cwd || (await refreshProject())?.path, bypass: data.bypass ?? settings.defaultBypass, effort: data.effort ?? settings.defaultEffort }); await integrations.publish('session', { event: 'started', session }); focus(session.id); return json(response, 201, session); }
         if (method === 'POST' && url.pathname === '/api/groups/by-project') return json(response, 200, await sessions.toggleProjectGroups());
         if (method === 'POST' && url.pathname === '/api/groups/move') return json(response, 200, await sessions.moveGroup(data.group, data.pinned, data.targetId, data.position));
         if (method === 'POST' && url.pathname === '/api/groups/rename') {
@@ -490,7 +504,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (!ws.authenticated) {
           if (message.type !== 'auth' || !equalSecret(message.token, token)) return ws.close(1008, 'Authentication failed');
           ws.authenticated = true; ws.clientId = message.clientId; ws.surface = message.surface; clients.add(ws); clearTimeout(authTimer);
-          send(ws, 'connected', { sessions: sessions.list(), selectedId, coordinator: coordinator.state }); return;
+          send(ws, 'connected', { sessions: sessions.list(), selectedId, coordinator: coordinator.state, project: currentProject }); return;
         }
         if (message.type === 'subscribe') {
           ws.sessionId = message.id;
@@ -500,7 +514,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         else if (message.type === 'resize') sessions.resize(message.id, message.cols, message.rows);
         else if (message.type === 'selected') { sessions.get(message.id); selectedId = message.id; settings.selectedId = selectedId; scheduleSettings(); }
         else if (message.type === 'seen' && ws.surface === 'chats' && ws.sessionId === message.id && selectedId === message.id) sessions.seen(message.id, message.completionVersion);
-        else if (message.type === 'workspace-route') { workspaceRoute = String(message.route || '').slice(0, 500); settings.workspaceRoute = workspaceRoute; scheduleSettings(); }
+        else if (message.type === 'workspace-route') { workspaceRoute = String(message.route || '').slice(0, 500); settings.workspaceRoute = workspaceRoute; scheduleSettings(); refreshProject(); }
         else if (message.type === 'ping') send(ws, 'pong', {});
       } catch (error) { send(ws, 'service-error', { error: publicError(error) }); }
     });
@@ -523,6 +537,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   watchRegistries([path.join(repo, 'workspace', 'workspace.json')]);
   mounts.changed = list => { if (closing) return; watchRegistries([path.join(repo, 'workspace', 'workspace.json'), ...list.map(mountRegistry)]); broadcast('workspace-changed', {}); };
   if (mounts.enabled) mounts.list().catch(() => {});
+  refreshProject();
   // Trusted projects rebuild their derived pages once, after the service is up; a failing or hanging script never blocks it.
   const prelaunch = new Prelaunch({ stateDir, mounts, finished: () => broadcast('workspace-changed', {}) });
   const prelaunchTimer = setTimeout(() => prelaunch.start(), 0);

@@ -1,6 +1,6 @@
 # Stage 2A · Strict-front A-pose sheet — the workhorse
 
-**Image route:** Built-in imagegen by default; preserve an explicit user choice of another provider/model. No automatic image-API fallback.
+**Image route:** `image-edit` (in Codex, its own built-in image generation; in Claude Code and other agents, AtlasCloud directly); preserve an explicit user choice of another provider/model.
 **Resolution:** 2K (2048×2048 or closest 1:1)
 **Aspect:** 1:1 square
 **Reference:** the user's input character image

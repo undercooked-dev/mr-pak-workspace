@@ -18,7 +18,7 @@ if (isDesktop && token) {
 const listeners = new Set<() => void>()
 const events = new Set<(event: ServiceEvent) => void>()
 let state: DesktopState = {
-  ready: false, connected: false, error: null, repo: '', contentBase: '', agents: [], sessions: [], selectedId: null, notices: [],
+  ready: false, connected: false, error: null, repo: '', contentBase: '', currentProject: null, agents: [], sessions: [], selectedId: null, notices: [],
   settings: { defaultAgent: 'codex', defaultBypass: false }, coordinator: 'idle', voice: { configured: false, owner: null }, operations: [], preview: null, voiceHistory: [],
 }
 let socket: WebSocket | null = null
@@ -100,6 +100,8 @@ export function selectChat(id: string) {
   update({ selectedId: id }); sendEvent({ type: 'selected', id })
   localStorage.setItem('mrmak.selectedChat', id)
 }
+/** The Workspace window reports the card it shows; the service derives the project in view from it. */
+export const reportWorkspaceRoute = () => { if (surface === 'workspace') sendEvent({ type: 'workspace-route', route: location.hash }) }
 export const windowAction = (window: 'workspace' | 'chats', action = 'show', value?: boolean) => api('/window', { window, action, value }).catch(reportError)
 
 export async function startDesktop() {
@@ -118,7 +120,8 @@ function connect() {
   socket.onopen = () => socket?.send(JSON.stringify({ type: 'auth', token, clientId, surface }))
   socket.onmessage = ({ data }) => {
     const event = JSON.parse(data) as ServiceEvent
-    if (event.type === 'connected') update({ connected: true, sessions: event.sessions || state.sessions, selectedId: event.selectedId ?? state.selectedId, coordinator: event.state || state.coordinator, error: null })
+    if (event.type === 'connected') update({ connected: true, sessions: event.sessions || state.sessions, selectedId: event.selectedId ?? state.selectedId, coordinator: event.state || state.coordinator, currentProject: event.project === undefined ? state.currentProject : event.project, error: null })
+    if (event.type === 'current-project') update({ currentProject: event.project || null })
     if (event.type === 'selection') update({ selectedId: event.selectedId || null })
     if (event.type === 'session' && event.session) {
       const next = event.session

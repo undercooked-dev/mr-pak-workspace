@@ -5,11 +5,12 @@ for Codex; `.claude/skills` contains complete, identical copies for Claude Code,
 including scripts and references. Both Skills sections open the full instructions.
 These are local project files, not global installations.
 
-Raster image generation and editing default to the host's built-in imagegen.
-AtlasCloud remains available for video, audio and supported 3D, and for images
-only when the user explicitly chooses it. No automatic paid-image fallback is
-authorized. Built-in tool availability and exposed account usage vary by host;
-the skill pack neither bundles that tool nor establishes that generation is free.
+Raster image generation and editing depend on the agent: Codex uses its own
+built-in image generation, and AtlasCloud once Codex credits are exhausted;
+Claude Code and other agents use AtlasCloud directly. An explicit user choice
+of provider or model wins. AtlasCloud also covers video, audio and supported 3D.
+Built-in tool availability and exposed account usage vary by host; the skill
+pack neither bundles that tool nor establishes that generation is free.
 
 Claude reads the instructions in its own `SKILL.md` when a skill is used; a
 Markdown link is just a request to read another file, not automatic inheritance.
@@ -25,7 +26,7 @@ maintained source. `npm run test:template` checks that the two copies agree.
 | [3d-production-routing](../.agents/skills/3d-production-routing/SKILL.md) | Choose a practical workflow for 3D concepts, generated meshes, material maps, procedural Three.js reconstruction and game animation. |
 | [blender-game-animation](../.agents/skills/blender-game-animation/SKILL.md) | Rig and animate supplied characters in Blender, revise motion from references, and deliver editable sources plus a verified game export. |
 | [character-sheet-pipeline](../.agents/skills/character-sheet-pipeline/SKILL.md) | Prepare strict-front character sheets, isolated parts and optional multiview references for 3D modeling from an approved image. |
-| [atlascloud-generation](../.agents/skills/atlascloud-generation/SKILL.md) | Create video, audio or supported 3D assets through AtlasCloud, plus image jobs explicitly chosen by the user. Discover models and schemas, upload references, recover jobs and download results. |
+| [atlascloud-generation](../.agents/skills/atlascloud-generation/SKILL.md) | Create video, audio or supported 3D assets through AtlasCloud, plus images for Claude Code and other non-Codex agents, or for Codex once its credits are exhausted. Discover models and schemas, upload references, recover jobs and download results. |
 | [feature-handoff](../.agents/skills/feature-handoff/SKILL.md) | Prepare a precise handoff for an agent or developer implementing a feature, continuing a task or reviewing a finished change. |
 | [game-animation-integration](../.agents/skills/game-animation-integration/SKILL.md) | Bring approved animation into a game, including clip mapping, turn exits, locomotion phase and gameplay event timing. |
 | [game-audio-workflow](../.agents/skills/game-audio-workflow/SKILL.md) | Audition, select and integrate sounds with stable asset IDs, contact events, mixer rules and native listening checks. |

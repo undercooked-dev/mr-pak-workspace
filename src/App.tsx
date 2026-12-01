@@ -10,7 +10,7 @@ import { workspaceNavigation } from './lib/workspace-navigation'
 import HomeGrid from './components/HomeGrid'
 import EntityControls from './components/EntityControls'
 import ReportBoundary from './components/ReportBoundary'
-import { contentUrl, isDesktop } from './desktop/client'
+import { contentUrl, isDesktop, reportWorkspaceRoute } from './desktop/client'
 
 const Compare3D = lazy(() => import('./components/Compare3D'))
 const ReportViewer = lazy(() => import('./components/ReportViewer'))
@@ -82,6 +82,8 @@ export default function App() {
   const goHome = useCallback(() => {
     history.pushState(null, '', window.location.pathname + window.location.search)
     setRoute({ id: null, step: -1 })
+    // pushState fires no hashchange, so the service is told the card was closed.
+    reportWorkspaceRoute()
   }, [])
 
   const selectStep = useCallback((id: string, index: number) => {

@@ -72,6 +72,26 @@ export async function discoverMounts(scanRoots, repo) {
   return { mounts, warnings };
 }
 
+// The card id of a Workspace route (#/<id>/<step>), as the window's own router reads it.
+function routeCard(route) {
+  const raw = String(route || '').replace(/^#\/?/, '').split('/')[0];
+  try { return raw ? decodeURIComponent(raw) : null; } catch { return null; }
+}
+
+// The project the owner is looking at in the Workspace window: the one that owns the open card
+// (a home card belongs to none); with no card open, the one the card list is filtered to; else none.
+// Only ids come from the window. The repository path comes from discovery.
+export function projectInView({ registry, mounts, route, filter }) {
+  const entities = Array.isArray(registry?.entities) ? registry.entities : [];
+  const byId = new Map((mounts || []).map(mount => [mount.id, mount]));
+  const describe = (mount, source, card) => mount ? { id: mount.id, name: mount.name, path: mount.project, source, ...(card && { card: { id: card.id, title: String(card.title || card.id).slice(0, 200) } }) } : null;
+  const id = routeCard(route), card = id && entities.find(entity => entity?.id === id);
+  if (card) return card.mount ? describe(byId.get(card.mount), 'card', card) : null;
+  // As the card list applies it: only while its cards come from two or more projects.
+  const shown = new Set(entities.map(entity => entity?.mount).filter(Boolean));
+  return shown.size > 1 && shown.has(filter) ? describe(byId.get(filter), 'filter') : null;
+}
+
 export class Mounts {
   constructor({ repo, scanRoots = [], cacheMs = CACHE_MS }) {
     this.repo = repo; this.cacheMs = cacheMs; this.cache = null; this.scan = null; this.signature = ''; this.changed = null;

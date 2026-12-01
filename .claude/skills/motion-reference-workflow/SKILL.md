@@ -15,8 +15,9 @@ pose instead of relying on a model to invent the correct start. Keep framing
 stable enough to read the relevant limbs and contacts.
 
 When a new still opening/reference frame needs generation or editing, follow
-`image-edit`: Codex built-in image generation first, AtlasCloud only once Codex
-credits are exhausted.
+`image-edit`: in Codex, its own built-in image generation (AtlasCloud only once
+Codex credits are exhausted); in Claude Code and other agents, AtlasCloud
+directly.
 For video, choose the provider/model from the user's selection or current
 discovery. Use the [AtlasCloud](../atlascloud-generation/SKILL.md) module for
 video execution and recovery.

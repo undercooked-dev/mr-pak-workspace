@@ -5,7 +5,7 @@ description: Route planning work to Claude Fable 5.2 at xhigh effort. Use before
 
 # Plan handoff
 
-Planning is done by Claude Fable 5.2 at xhigh effort. Execution is a separate step on a different model (`execute-handoff`), so the plan has to stand on its own.
+Planning is done by Claude Fable 5.2 at xhigh effort. Execution is a separate step on Claude Opus 5.5 at medium effort (`execute-handoff`), so the plan has to stand on its own and carry every decision.
 
 ## Who plans
 
@@ -19,22 +19,22 @@ When you delegate, the brief is all the planner knows. Give it the goal in one s
 
 1. **Outcome**: one sentence stating what will be true when the work is done.
 2. **Current state**: verified facts the plan depends on, with file references.
-3. **Stages**: the smallest sequence of independently reviewable steps. Each stage names its output, the files or systems it changes and must not touch, its acceptance check, its dependencies, its executor tier (`xhigh` or `max`, with the reason), and any non-code handoff it needs.
+3. **Stages**: the smallest sequence of independently reviewable steps. Each stage names its output, the files or systems it changes and must not touch, its acceptance check, its dependencies, and any non-code handoff it needs.
 4. **Open questions**: only those whose answer changes the plan, each with the assumption used if no answer arrives.
 5. **Out of scope**.
 
 The acceptance check is an observation in the form the repository accepts. Read the repository's `AGENTS.md` for that: one project requires native evidence and tests, another forbids automated tests and relies on the owner inspecting the result. The default is no automated tests: plan them only for a repository whose instructions say it is a production app that requires them. Everywhere else the check is running the change once.
 
-## Executor tier
+## Write for the executor
 
-Mark a stage `max` when any of these holds, otherwise `xhigh`:
+Every stage is executed at medium effort and checked by an independent reviewer. The executor follows the plan; it does not design, and it does not re-verify what the plan states. So the plan makes every decision:
 
-- it changes persistence, save data, a schema or a migration;
-- it changes networking, replication, concurrency, timing or determinism;
-- it crosses three or more subsystems, or changes a contract other code relies on;
-- it includes an operation that is hard to reverse;
-- the specification leaves design judgment to be made during implementation;
-- an earlier attempt at the same stage failed.
+- name each file to change and what changes in it, each file to delete, and the order of the steps;
+- give the exact commands, tool calls and values where they matter, and the traps found while reading the code;
+- give each stage one acceptance check that can be run once;
+- leave no choice open. What cannot be decided without the owner is an open question with the assumption to use.
+
+Say in the stage when it changes persistence or save data, changes a contract other code relies on, crosses several subsystems or includes a step that is hard to reverse, so the reviewer looks there first.
 
 ## Non-code handoffs
 

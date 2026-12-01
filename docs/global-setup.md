@@ -56,9 +56,9 @@ Then clone the project repositories beside this one and run `npm run workspace -
 | Route | Skill | Agent |
 | --- | --- | --- |
 | Planning on Claude Fable 5.2, xhigh | `plan-handoff` | `planner` |
-| Execution on Claude Opus 5.5, xhigh or max | `execute-handoff` | `executor`, `executor-max` |
+| Execution on Claude Opus 5.5, medium effort | `execute-handoff` | `executor` |
 | Independent check of finished work | | `reviewer` |
-| Images: Codex built-in generation, then AtlasCloud once Codex credits are exhausted | `image-edit` | `media-runner` |
+| Images: in Codex, its own built-in generation (AtlasCloud once Codex credits are exhausted); in Claude Code and other agents, AtlasCloud directly | `image-edit` | `media-runner` |
 | Video: AtlasCloud | `video-edit` | `media-runner` |
 | 3D models: Tripo, by hand in Tripo Studio or through the API, as the user picks at each handoff | `tripo-handoff` | `media-runner` (API path) |
 
@@ -66,7 +66,7 @@ Model and effort are pinned in each agent file's frontmatter. Change them there 
 
 ## How the app finds projects
 
-When it starts, and again whenever the card list is read, the app scans the folder that contains its home (`Projects/` above) for `<project>/mr-mak-workspace/workspace/workspace.json`. Every project it finds joins the Workspace: its cards appear beside this repository's own, labelled with the project's folder name, and a project filter appears once two or more projects have cards. The filter is remembered across restarts. Each card is read from and saved to its own project's `mr-mak-workspace/`; a new card is created in the project chosen in the **New card** dialog. A project cloned while the app is open appears without a restart.
+When it starts, and again whenever the card list is read, the app scans the folder that contains its home (`Projects/` above) for `<project>/mr-mak-workspace/workspace/workspace.json`. Every project it finds joins the Workspace: its cards appear beside this repository's own, labelled with the project's folder name, and a project filter appears once two or more projects have cards. The filter is remembered across restarts. Each card is read from and saved to its own project's `mr-mak-workspace/`; a new card is created in the project chosen in the **New card** dialog. A new chat or terminal starts in the repository of the project whose card is open (or, with no card open, the project the card list is filtered to), unless another folder is chosen. A project cloned while the app is open appears without a restart.
 
 Card ids and card folder names must be unique across this repository and all projects. A card that repeats one is skipped, and the home page says which and why. Once a project's cards are shown, this repository's starter sample cards are hidden (`MRMAK_SHOW_SAMPLES=1` keeps them).
 

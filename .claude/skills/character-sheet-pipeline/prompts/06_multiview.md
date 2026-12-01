@@ -1,6 +1,6 @@
 # Stage 5 · Multi-view per part — SIDE and BACK views (gate-controlled)
 
-**Image route:** Built-in imagegen by default; preserve an explicit user choice of another provider/model. No automatic image-API fallback. Reuse the approved sources from Stages 2A and 4.
+**Image route:** `image-edit` (in Codex, its own built-in image generation; in Claude Code and other agents, AtlasCloud directly); preserve an explicit user choice of another provider/model. Reuse the approved sources from Stages 2A and 4.
 **Resolution:** 2K
 **Reference:** the Stage 2A strict-front A-pose sheet + the matching part's strict-front extract from Stage 4 (attach both)
 **Rule:** these are STRICT ORTHOGRAPHIC side and back views. NO 3/4 here either. Side = exactly 90° rotated profile. Back = exactly 180° dead-back. The character / part must hold A-pose throughout.

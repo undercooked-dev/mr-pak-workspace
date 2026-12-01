@@ -10,9 +10,10 @@ screens. Reuse the project's selected visual language and framework. Establish
 the information and actions the player needs before generating decorative art.
 
 Requested raster icons, portraits, panels or concept images follow `image-edit`:
-Codex built-in image generation first, AtlasCloud only once Codex credits are
-exhausted. Keep suitable existing vector/code/native assets in their editable
-format. A failed result is not exhaustion and does not authorize a paid job.
+in Codex, its own built-in image generation (AtlasCloud only once Codex credits
+are exhausted; a failed result is not exhaustion and does not authorize a paid
+job); in Claude Code and other agents, AtlasCloud directly. Keep suitable
+existing vector/code/native assets in their editable format.
 
 ## Design against real gameplay
 

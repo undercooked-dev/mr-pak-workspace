@@ -1,6 +1,6 @@
 # Stage 4 · Accessories — STRICT FRONT (hat, weapon, backpack, jewelry, cape, props)
 
-**Image route:** Built-in imagegen by default; preserve an explicit user choice of another provider/model. No automatic image-API fallback.
+**Image route:** `image-edit` (in Codex, its own built-in image generation; in Claude Code and other agents, AtlasCloud directly); preserve an explicit user choice of another provider/model.
 **Resolution:** 2K
 **Reference:** the Stage 2A strict-front A-pose sheet (always attach)
 **Rule:** even accessories go STRICT FRONT first. NO "3/4 hero angle", NO "presentable showcase shot". Front-facing as the item would sit on the character. Side and back views are generated in Stage 5 (multi-view) ONLY if the user requests.

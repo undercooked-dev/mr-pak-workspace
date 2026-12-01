@@ -28,12 +28,14 @@ async function claudeProjects() {
   }));
 }
 
-export async function recentProjects({ repo, sessions = [], pinned = [] }) {
+export async function recentProjects({ repo, sessions = [], pinned = [], current = null }) {
   // The first spelling of a folder is shown. The CLIs record their own working
   // directory, so they come before folders typed into New chat.
   const [claude, codex] = await Promise.all([claudeProjects(), codexProjects().catch(() => [])]);
   const candidates = [
     { path: repo, source: 'workspace', at: null },
+    // The repository of the project open in the Workspace window, even before any chat ran there.
+    ...(current ? [{ path: current, source: 'current', at: null }] : []),
     ...claude, ...codex,
     ...sessions.map(item => ({ path: item.cwd, source: 'mrmak', at: item.updatedAt || item.createdAt || null })),
     ...pinned.map(folder => ({ path: folder, source: 'pinned', at: null })),
@@ -42,14 +44,15 @@ export async function recentProjects({ repo, sessions = [], pinned = [] }) {
   for (const item of candidates) {
     if (typeof item.path !== 'string' || !path.isAbsolute(item.path) || /[\x00-\x1f]/.test(item.path) || transient(item.path)) continue;
     const key = projectKey(item.path);
-    const project = projects.get(key) || { path: path.resolve(item.path), name: path.basename(path.resolve(item.path)) || path.resolve(item.path), sources: [], pinned: false, lastUsedAt: null };
+    const project = projects.get(key) || { path: path.resolve(item.path), name: path.basename(path.resolve(item.path)) || path.resolve(item.path), sources: [], pinned: false, current: false, lastUsedAt: null };
     if (item.source === 'pinned') project.pinned = true;
+    else if (item.source === 'current') project.current = true;
     else if (!project.sources.includes(item.source)) project.sources.push(item.source);
     if (item.at && (!project.lastUsedAt || item.at > project.lastUsedAt)) project.lastUsedAt = item.at;
     projects.set(key, project);
   }
   const existing = await Promise.all([...projects.values()].map(async item => (await stat(item.path).catch(() => null))?.isDirectory() ? item : null));
   // The Workspace stays first: it was the only default before this list existed.
-  // Pinned favorites follow, then the most recently used folders.
-  return existing.filter(Boolean).sort((a, b) => Number(b.sources.includes('workspace')) - Number(a.sources.includes('workspace')) || Number(b.pinned) - Number(a.pinned) || String(b.lastUsedAt || '').localeCompare(String(a.lastUsedAt || '')) || a.name.localeCompare(b.name)).slice(0, MAX_PROJECTS);
+  // The project open in the Workspace window follows, then pinned favorites, then the most recently used folders.
+  return existing.filter(Boolean).sort((a, b) => Number(b.sources.includes('workspace')) - Number(a.sources.includes('workspace')) || Number(b.current) - Number(a.current) || Number(b.pinned) - Number(a.pinned) || String(b.lastUsedAt || '').localeCompare(String(a.lastUsedAt || '')) || a.name.localeCompare(b.name)).slice(0, MAX_PROJECTS);
 }

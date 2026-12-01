@@ -95,7 +95,7 @@ Anti-drift reinforcement (mandatory): zero rotation in the horizontal plane. Cam
 ## Retry budget
 
 - **Initial attempt** uses the original stage prompt with normal anti-3/4 negatives.
-- **Retry 1** uses the escalated prompt above on the same chosen image route (built-in imagegen by default).
+- **Retry 1** uses the escalated prompt above on the same chosen image route (the `image-edit` route by default).
 - **Retry 2**, if within the authorized task budget, refines the failed criterion on that same route. Never automatically switch to Nano Banana or another image API; an alternative requires explicit user choice.
 - **After retry 2** still `hard_fail` → stop. Show the user the three attempts plus the classifier reasons. Offer: (a) accept best attempt with warning, (b) provide custom instructions and retry once more, (c) skip this part.
 

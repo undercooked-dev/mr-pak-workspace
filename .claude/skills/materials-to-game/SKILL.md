@@ -10,8 +10,9 @@ mesh, or optimize a textured high-poly for a game. These are different tasks.
 Keep supplied geometry when only a material change was requested.
 
 Requested raster texture artwork or base-color concepts follow `image-edit`:
-Codex built-in image generation first, AtlasCloud only once Codex credits are
-exhausted. A failed result is not exhaustion.
+in Codex, its own built-in image generation (AtlasCloud only once Codex credits
+are exhausted; a failed result is not exhaustion); in Claude Code and other
+agents, AtlasCloud directly.
 A texture-looking image is not a validated PBR-map set, and built-in raster
 generation does not establish mesh-retexturing or geometry capabilities.
 

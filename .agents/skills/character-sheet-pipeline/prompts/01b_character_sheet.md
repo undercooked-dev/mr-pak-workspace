@@ -1,6 +1,6 @@
 # Stage 2B · Supplementary multi-view character sheet (3 projections + accessories laid out)
 
-**Image route:** Built-in imagegen by default; preserve an explicit user choice of another provider/model. No automatic image-API fallback. Supply both references through the selected tool's supported input mechanism.
+**Image route:** `image-edit` (in Codex, its own built-in image generation; in Claude Code and other agents, AtlasCloud directly); preserve an explicit user choice of another provider/model. Supply both references through the selected tool's supported input mechanism.
 **Aspect:** 16:9 landscape
 **Reference:** the user's input character image + the Stage 2A strict-front A-pose sheet (attach both)
 

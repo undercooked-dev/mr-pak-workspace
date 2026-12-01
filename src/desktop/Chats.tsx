@@ -1,7 +1,7 @@
 import ContextUsage from './ContextUsage'
 import { useCallback, useEffect, useState } from 'react'
 import { api, reportError, selectChat, sendEvent, useDesktop, windowAction } from './client'
-import type { AgentId, ChatSession, Effort } from './types'
+import type { AgentId, ChatSession, CurrentProject, Effort } from './types'
 import { defaultEffort, effortAgents, efforts } from './effort'
 import { AgentLogo, Icon, Nose } from './Icons'
 import TerminalPane from './TerminalPane'
@@ -34,11 +34,17 @@ function GroupPicker({ value, groups, onChange }: { value: string | null; groups
   </div>
 }
 
+const projectOrigin = (project: CurrentProject) => project.source === 'card' ? `From the open card: ${project.card?.title || project.name}` : `From the Workspace filter: ${project.name}`
+const folderName = (folder: string) => folder.split(/[\\/]/).filter(Boolean).slice(-1)[0] || folder
+
 function NewChat({ close }: { close: () => void }) {
   const state = useDesktop()
   const [agent, setAgent] = useState<AgentId>(state.settings.defaultAgent)
   const [name, setName] = useState('')
-  const [cwd, setCwd] = useState(state.repo)
+  // The folder follows the project open in the Workspace window until one is typed or chosen here.
+  const [chosenCwd, setCwd] = useState<string | null>(null)
+  const current = chosenCwd === null ? state.currentProject : null
+  const cwd = chosenCwd ?? (current?.path || state.repo)
   const [bypass, setBypass] = useState(state.settings.defaultBypass)
   const [effort, setEffort] = useState<Effort>(state.settings.defaultEffort || defaultEffort)
   const [resumeId, setResumeId] = useState('')
@@ -58,9 +64,10 @@ function NewChat({ close }: { close: () => void }) {
     <div className="agent-picker">{state.agents.map(item => <button type="button" key={item.id} className={`agent-choice ${agent === item.id ? 'selected' : ''}`} onClick={() => setAgent(item.id)} disabled={!item.available} style={{ '--agent-color': item.color } as React.CSSProperties}><span className="agent-mark"><AgentLogo agent={item.id} size={23} /></span><span>{item.label}<small>{item.available ? item.id === 'shell' ? 'Local terminal' : item.id === 'opencode' ? 'Your providers' : 'Your CLI account' : 'Not installed'}</small></span>{agent === item.id && <span className="choice-check">✓</span>}</button>)}</div>
     <label className="desk-field">Chat name <small>English only</small><input autoFocus placeholder="e.g. Dream Game · animations" value={name} onChange={event => setName(event.target.value)} maxLength={100} /></label>
     {agent !== 'shell' && <label className="desk-check"><input type="checkbox" checked={bypass} onChange={event => setBypass(event.target.checked)} /><span>{agent === 'opencode' ? 'Auto-approve permission prompts' : 'Bypass agent permission prompts'}<small>{agent === 'opencode' ? 'Explicit deny rules in OpenCode still apply.' : `Same ${isMac ? 'macOS' : isWindows ? 'Windows' : 'user'} account and file access as your usual terminal.`}</small></span></label>}
+    {current && <p className="new-chat-origin" title={current.path}><Icon name="folder" size={13} /><span>{projectOrigin(current)}</span>{!projectOrigin(current).endsWith(folderName(current.path)) && <small>{folderName(current.path)}</small>}</p>}
     <details className="desk-details new-chat-advanced">
       <summary>Advanced</summary>
-      <ProjectPicker cwd={cwd} choose={setCwd} />
+      <ProjectPicker cwd={cwd} choose={setCwd} current={state.currentProject?.path || null} />
       <label className="desk-field">Working folder<input value={cwd} onChange={event => setCwd(event.target.value)} onInvalid={event => { const advanced = event.currentTarget.closest('details'); if (advanced) advanced.open = true }} required spellCheck={false} /></label>
       <div className="desk-field group-field"><span>Group <small>Tabs of a group sit together</small></span><GroupPicker value={group} groups={groupNames(state.sessions)} onChange={setGroup} /></div>
       {effortAgents.includes(agent) && <label className="desk-field">Reasoning effort <small>Default for new chats</small><select value={effort} onChange={event => setEffort(event.target.value as Effort)}>{efforts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}

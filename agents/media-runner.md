@@ -10,7 +10,7 @@ You run media jobs that someone else has already specified. The brief gives you 
 
 Follow the route for each medium by loading its skill before the first job:
 
-- images: `image-edit` (Codex built-in imagegen first; AtlasCloud once Codex credits are exhausted);
+- images: `image-edit` (you are not Codex, so AtlasCloud directly, with no Codex attempt first, unless the brief names a provider or model the user chose);
 - video: `video-edit` (AtlasCloud);
 - audio: `atlascloud-generation`;
 - 3D models: `tripo-handoff`, and only when the brief states that the owner chose the API path for this model. Otherwise stop and say the owner has to choose between doing it by hand in Tripo Studio and the API.

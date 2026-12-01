@@ -1,6 +1,6 @@
 ---
 name: atlascloud-generation
-description: Create video and audio through AtlasCloud, and generate or edit images there once Codex image credits are exhausted or when the user chooses AtlasCloud. Use for model discovery, schema and cost checks, reference uploads, generation, recovery and local delivery.
+description: Create video and audio through AtlasCloud, and generate or edit images there for Claude Code, the media-runner agent and every other non-Codex agent (a Codex session uses it for images only once Codex credits are exhausted or when the user chooses AtlasCloud). Use for model discovery, schema and cost checks, reference uploads, generation, recovery and local delivery.
 ---
 
 # AtlasCloud generation
@@ -10,10 +10,12 @@ Use an available AtlasCloud MCP connection; the included Python REST helper
 supports local uploads and recoverable asynchronous jobs when MCP is unavailable.
 This skill and its relative resources can be copied into another project.
 
-Raster images follow `image-edit`: Codex built-in image generation first. Use
-AtlasCloud for images once Codex credits are exhausted, or when the user chooses
-AtlasCloud for the task; a failed or weak built-in result alone does not
-authorize the switch. Video (`video-edit`) and audio use AtlasCloud directly.
+Raster images follow `image-edit`: Claude Code, `media-runner` and every other
+agent that is not Codex use AtlasCloud for images directly. A Codex session uses
+its own built-in image generation and comes here only once Codex reports its
+credits or usage limit exhausted, or when the user chooses AtlasCloud for the
+task; a failed or weak built-in result alone does not authorize that switch.
+Video (`video-edit`) and audio use AtlasCloud directly.
 3D models are generated in Tripo (`tripo-handoff`), not here.
 
 ## Choose the operation

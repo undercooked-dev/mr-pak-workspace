@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// Generate or edit images with Codex's built-in image tool from any agent or shell.
+// Generate or edit images with Codex's built-in image tool from a non-Codex agent or shell.
+// Not part of the default image route: Claude Code and other non-Codex agents use AtlasCloud
+// (see ../SKILL.md). Use this only when the user explicitly asks such an agent for a Codex image.
 // Runs one non-interactive `codex exec`, then copies the images it produced into --out.
-// Exit codes tell the caller which route to take next:
-//   0  images delivered            20  Codex credits or usage limit exhausted -> use the AtlasCloud fallback
-//   21 finished without an image   22  temporary rate limit or network error  -> retry later, do not fall back
-//   23 Codex missing or signed out  2  bad arguments
+// Exit codes:
+//   0  images delivered            20  Codex itself reported its credits or usage limit exhausted
+//   21 finished without an image, including when Codex says its image tool is unavailable
+//   22 temporary rate limit or network error  23 Codex missing or signed out  2 bad arguments
 import { spawn } from 'node:child_process';
-import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +20,17 @@ const IMAGE = /\.(png|jpe?g|webp)$/i;
 const EXHAUSTED = /usage[ _]limit|out of credits|credits? (?:have |has )?(?:run out|been exhausted|exhausted)|insufficient[ _](?:credits?|quota|balance)|hit your [a-z ]*limit|quota (?:exceeded|exhausted)|purchase more credits|add (?:more )?credits/i;
 const TRANSIENT = /rate[ _-]?limit|too many requests|\b429\b|timed? ?out|ECONNRESET|ENOTFOUND|network error|stream disconnected|temporarily unavailable|\b50[234]\b/i;
 const SIGNED_OUT = /not (?:logged|signed) in|please (?:log|sign) in|codex login|unauthorized|\b401\b/i;
+
+// Only Codex's own words are classified: what it prints before echoing the prompt (startup
+// and sign-in failures), its ERROR lines, and its final message. The rest of the transcript
+// is the echoed prompt, reasoning, interim messages and command output, which can quote any
+// of the phrases above from a file Codex read (the image-edit skill itself contains them).
+export function ownReport(transcript, finalMessage = '') {
+  const lines = transcript.split(/\r?\n/);
+  const prompt = lines.findIndex(line => line.trim() === 'user');
+  const own = prompt < 0 ? lines : [...lines.slice(0, prompt), ...lines.slice(prompt).filter(line => line.startsWith('ERROR:'))];
+  return [...own, finalMessage].join('\n');
+}
 
 export function classify(text, code) {
   if (EXHAUSTED.test(text)) return 'exhausted';
@@ -63,13 +76,16 @@ function parse(argv) {
 }
 
 const HELP = `Usage: node codex_image.mjs (--prompt TEXT | --prompt-file FILE) --out DIR [options]
+Runs one Codex image job for a non-Codex agent. Not the default image route: Claude Code and
+other non-Codex agents use AtlasCloud. Use this only when the user explicitly asks for Codex.
   --ref FILE        Reference image to edit or follow; repeat for several
   --count N         Images to produce (default 1)
   --name BASE       Output base name (default "image"); files are never overwritten
   --cwd DIR         Working directory for Codex (default: current)
   --timeout-min N   Give up after N minutes (default 20)
   --dry-run         Print the command and instruction without calling Codex
-Exit: 0 delivered, 20 credits exhausted (use AtlasCloud), 21 no image, 22 temporary failure, 23 Codex unavailable.`;
+Exit: 0 delivered, 20 Codex reported its credits or usage limit exhausted, 21 no image,
+22 temporary failure, 23 Codex missing or signed out.`;
 
 async function snapshot(root) {
   const seen = new Map();
@@ -100,13 +116,15 @@ async function main() {
   for (const ref of options.refs) if (!existsSync(ref)) { console.error(`Reference not found: ${ref}`); return EXIT.usage; }
 
   const text = instruction({ prompt, count: options.count, refs: options.refs });
+  const started = Date.now();
+  // Codex writes its final message to this file, so it is read apart from the echoed transcript.
+  const lastMessage = path.join(os.tmpdir(), `codex-image-${started}.last.txt`);
   // The prompt goes through stdin: -i takes several values and would swallow a positional prompt.
-  const args = ['exec', ...options.refs.flatMap(ref => ['-i', ref]), '--skip-git-repo-check', '--sandbox', 'read-only', '--color', 'never', '-C', options.cwd];
+  const args = ['exec', ...options.refs.flatMap(ref => ['-i', ref]), '--skip-git-repo-check', '--sandbox', 'read-only', '--color', 'never', '-o', lastMessage, '-C', options.cwd];
   if (options.dryRun) { console.log(JSON.stringify({ status: 'dry-run', command: [options.codexBin, ...args], instruction: text }, null, 2)); return EXIT.ok; }
 
   const root = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'generated_images');
   const before = await snapshot(root);
-  const started = Date.now();
   const { code, output, missing } = await new Promise(resolve => {
     let child, captured = '';
     try { child = spawn(options.codexBin, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }); }
@@ -119,6 +137,8 @@ async function main() {
     child.stdin.end(text);
   });
   if (missing) { console.error('Codex CLI not found. Install it or pass --codex-bin.'); return EXIT.unavailable; }
+  const finalMessage = await readFile(lastMessage, 'utf8').catch(() => '');
+  await rm(lastMessage, { force: true }).catch(() => {});
 
   const after = await snapshot(root);
   const fresh = [...after].filter(([file, mtime]) => !before.has(file) || (mtime > before.get(file) && mtime >= started - 2000)).sort((a, b) => a[1] - b[1]).map(([file]) => file);
@@ -134,7 +154,7 @@ async function main() {
     console.log(JSON.stringify({ status: 'ok', provider: 'codex-imagegen', outputs, sources: fresh, note: short.trim() || undefined }, null, 2));
     return EXIT.ok;
   }
-  const kind = classify(output, code);
+  const kind = classify(ownReport(output, finalMessage), code);
   const log = path.join(os.tmpdir(), `codex-image-${started}.log`);
   await writeFile(log, output).catch(() => {});
   console.error(JSON.stringify({ status: kind, provider: 'codex-imagegen', exitCode: code, log, tail: output.trim().split('\n').slice(-6) }, null, 2));

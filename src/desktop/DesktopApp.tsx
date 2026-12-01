@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import App from '../App'
-import { dismissError, sendEvent, startDesktop, surface, useDesktop } from './client'
+import { dismissError, reportWorkspaceRoute, startDesktop, surface, useDesktop } from './client'
 import FilesRail, { FilePreview } from './FilesRail'
 import VoiceDock from './VoiceDock'
 import { Icon, Nose } from './Icons'
@@ -13,10 +13,11 @@ export default function DesktopApp() {
   useEffect(() => { startDesktop() }, [])
   useEffect(() => {
     if (surface !== 'workspace') return
-    const route = () => sendEvent({ type: 'workspace-route', route: location.hash })
-    window.addEventListener('hashchange', route)
-    return () => window.removeEventListener('hashchange', route)
+    window.addEventListener('hashchange', reportWorkspaceRoute)
+    return () => window.removeEventListener('hashchange', reportWorkspaceRoute)
   }, [])
+  // Also on every (re)connection, so the service follows a reloaded window or one restored to a saved card.
+  useEffect(() => { if (state.connected) reportWorkspaceRoute() }, [state.connected])
   if (!state.ready) return <div className="desktop-boot"><Nose size={70} /><h1>Mr. Mak</h1><p>{state.error || 'Opening your workspace…'}</p>{state.error && <button className="desk-secondary" onClick={() => startDesktop()}>Reconnect</button>}</div>
   return <div className={`desktop-root ${surface}-root`}>
     {surface === 'chats' ? <Suspense fallback={<div className="desktop-boot"><Nose size={50} /></div>}><Chats /></Suspense> : <><div className="workspace-surface"><App />{state.preview && <FilePreview file={state.preview} />}</div><FilesRail /></>}

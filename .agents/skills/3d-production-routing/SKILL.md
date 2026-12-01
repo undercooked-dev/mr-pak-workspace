@@ -10,10 +10,11 @@ textured mesh, material maps, rigged character or engine-ready animation.
 Inspect the supplied assets and the target engine before selecting a route.
 
 Raster image generation and editing, including concepts, reference sheets,
-isolated parts, UI art and VFX textures, follows `image-edit`: Codex built-in
-image generation first, AtlasCloud only once Codex credits are exhausted. A
-failed or weak result is not exhaustion; retry or report it. Preserve an
-explicit user choice of another image provider.
+isolated parts, UI art and VFX textures, follows `image-edit`: in Codex, its
+own built-in image generation (AtlasCloud only once Codex credits are
+exhausted; a failed or weak result is not exhaustion, so retry or report it);
+in Claude Code and other agents, AtlasCloud directly. Preserve an explicit user
+choice of another image provider.
 
 | Need | Skill |
 | --- | --- |

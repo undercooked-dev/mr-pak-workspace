@@ -15,8 +15,9 @@ event timing, cleanup and rendering cost.
 Separate a reference board, proposed motion and implemented effects. Preserve
 the user's selected direction and revisions. For a vendor preview, record its
 source and what should be borrowed; viewing it does not supply an asset licence.
-Requested raster concepts or effect textures follow `image-edit` (Codex built-in
-image generation, AtlasCloud only once Codex credits are exhausted); retain
+Requested raster concepts or effect textures follow `image-edit` (in Codex, its
+own built-in image generation, AtlasCloud only once Codex credits are exhausted;
+in Claude Code and other agents, AtlasCloud directly); retain
 editable native/vector assets where appropriate. Do not generate another batch just to turn a chosen direction into
 a handoff. Raster textures do not establish native effect timing or behavior.
 

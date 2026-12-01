@@ -10,11 +10,11 @@ dimensions; editing preserves an accepted asset and changes a named feature.
 Inspect supplied images before choosing the operation. Respect the requested
 provider, model, output count, aspect ratio and intended use.
 
-Follow `image-edit` for the provider: Codex built-in image generation first, and
-the bundled [AtlasCloud skill](../atlascloud-generation/SKILL.md) only once Codex
-credits are exhausted or when the user chooses AtlasCloud for the task. A failed
-or weak result is not exhaustion; retry or report it. Preserve an explicit user
-choice of another image provider. Do not infer a hidden model name or price.
+Follow `image-edit` for the provider: in Codex, its own built-in image
+generation, and the bundled [AtlasCloud skill](../atlascloud-generation/SKILL.md)
+only once Codex credits are exhausted (a failed or weak result is not
+exhaustion; retry or report it); in Claude Code and other agents, AtlasCloud
+directly. Preserve an explicit user choice of another image provider. Do not infer a hidden model name or price.
 
 For concepts, vary silhouette, construction, proportions or palette deliberately.
 Label candidates with stable names and keep each prompt. For an edit, identify
